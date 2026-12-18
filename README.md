@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/walidboulanouar/freefall/actions/workflows/ci.yml"><img src="https://github.com/walidboulanouar/freefall/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Chayansehgalll/SkydiveAndFreefall-locally/actions/workflows/ci.yml"><img src="https://github.com/Chayansehgalll/SkydiveAndFreefall-locally/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-black?logo=apple" alt="macOS 14 or later">
   <img src="https://img.shields.io/badge/Windows-preview-0078D4" alt="Windows preview">
@@ -18,107 +18,31 @@
 
 <p align="center"><b>Freefall is an open-source voice-and-screen computer-use agent.</b></p>
 
-<p align="center">
-  <img src="assets/freefall-hook-talk-small.gif" alt="Freefall in motion: you say what you want, and the Freefall companion flies to the right spot on screen and does it." width="420">
-</p>
-
 Freefall lets you ask for a task by voice or text, uses the current screen to plan actions, and reports what it does. The Python brain handles planning, speech and model providers. A native Swift client captures and acts on macOS; Rust clients do the same on Windows and Linux, which are in preview. The brain and clients communicate over a versioned WebSocket protocol, bound to loopback by default. You can choose hosted or local models; screen, audio and text are sent only to the services selected for that run.
 
 ## Install
 
-Version 0.3.0 (17 Dec 2026) ships for Mac, Windows and Linux. Mac: macOS 14 or later on Apple silicon; Intel Macs are not supported ([see below](#intel-mac)). Windows and Linux are in preview: a Windows MSI (not signed yet) and a Linux AppImage are on the [releases page](https://github.com/walidboulanouar/freefall/releases/latest).
-
-<p>
-  <a href="https://github.com/walidboulanouar/freefall/releases/latest/download/Freefall-macOS.dmg"><img src="https://img.shields.io/badge/Download-Freefall%20for%20macOS-black?style=for-the-badge&logo=apple" alt="Download Freefall for macOS (DMG)"></a>
-</p>
-
-<p align="center">
-  <sub>Special thanks to</sub><br>
-  <a href="https://looot.ai/?utm_source=freefall&utm_medium=readme&utm_campaign=sponsor&utm_content=readme-top">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="assets/sponsors/looot-banner-dark.png">
-      <source media="(prefers-color-scheme: light)" srcset="assets/sponsors/looot-banner-light.png">
-      <img src="assets/sponsors/looot-banner-light.png" width="640" alt="looot: Give your agent a wallet. 4,500+ APIs to spend it on. Start with $2 free.">
-    </picture>
-  </a><br>
-  <a href="https://github.com/loootai/looot">Star looot on GitHub</a>
-</p>
-
-One line in Terminal (checks the SHA-256 before it installs anything, no sudo):
+This repository contains the source code. The macOS app requires macOS 14 or
+later on Apple silicon, the Xcode Command Line Tools, and Python 3.11 or later.
+Intel Macs are not supported ([details](#intel-mac)).
 
 ```bash
-curl -fsSL https://walidboulanouar.github.io/freefall/install.sh | sh
-```
-
-Homebrew is not published yet. Use the one-line installer or the DMG above.
-
-From source (needs the Command Line Tools, `xcode-select --install`, no Xcode, and Python 3.11+ or [uv](https://docs.astral.sh/uv/)):
-
-```bash
-git clone https://github.com/walidboulanouar/freefall && cd freefall
-make app                      # Python brain in .venv + Freefall.app, one command
+git clone https://github.com/Chayansehgalll/SkydiveAndFreefall-locally.git
+cd SkydiveAndFreefall-locally
+make app
 open app/build/Freefall.app
 ```
 
-**First open of the DMG.** Freefall is not signed with an Apple Developer ID yet, so macOS blocks the first open:
+On first launch, choose **Demo** to try a dry run without an API key. The app
+explains its data sharing before capture and guides you through the required
+macOS permissions. The macOS app starts its own brain automatically.
 
-1. Drag Freefall to Applications and open it once. macOS says it cannot check it.
-2. Open System Settings > Privacy & Security and click **Open Anyway** (on macOS 14 you can instead right-click the app and choose **Open**).
-
-Once is enough. The one-line installer skips this step: it checks the download against the release's `SHA256SUMS` first and only then clears the quarantine flag on Freefall.app.
-
-The app starts its own brain. Before you pick anything, **See it work first** on the first page runs "scroll down" as a dry run: no model, no key, no permission; nothing is captured and nothing leaves your Mac. Onboarding then asks for three permissions, lets you pick a model and paste its key (saved in your login Keychain), tells you plainly what it will send and to whom (see [What leaves your computer](#what-leaves-your-computer)), then runs a **dry run**: Freefall plans steps on your real screen and shows where it would act, and clicks nothing. No key yet? Pick **Demo**, a scripted model that needs no key and no network.
-
-### Install with an AI agent
-
-You can ask an AI coding agent to install Freefall. The agent can download and build it; only you can grant macOS permissions, and they must go to **Freefall**, not to the agent's terminal or editor. A permission granted to Terminal, iTerm, Ghostty, Cursor or VS Code does nothing for Freefall.app.
-
-Steps for the agent:
+Windows and Linux clients are previews; build and run them using the
+[client instructions](clients/MONOREPO.md). For an offline Python CLI demo:
 
 ```bash
-curl -fsSL https://walidboulanouar.github.io/freefall/install.sh | sh      # checks the SHA-256, installs Freefall.app, opens it
-# or, from source:
-git clone https://github.com/walidboulanouar/freefall && cd freefall && make app && open app/build/Freefall.app
+make demo
 ```
-
-Steps for you, in the Freefall window that opens:
-
-1. Pick a model and paste its key, or pick **Demo** (no key) or **Local** (Ollama on this Mac).
-2. Read what is sent and to whom, and accept.
-3. Turn on **Freefall** under System Settings > Privacy & Security > Screen & System Audio Recording, then Accessibility (on macOS 27.3 and later this page is called System & App Protection Override), then Microphone. After Screen Recording, choose **Quit & Reopen**.
-4. Hold the talk shortcut (⌃Space by default) and speak, or click the menu bar icon and type.
-
-Then the agent checks what Freefall.app itself is missing:
-
-```bash
-cat ~/Library/Application\ Support/Freefall/readiness.json   # an empty problems list when ready
-make doctor                                                  # source checkout only
-```
-
-The app writes `readiness.json` when it opens and on every request (permissions, whether the model key is saved, the talk shortcut; never a key or your text). In `make doctor`, the section **Freefall.app's own permissions** is the one that counts; the permissions at the top belong to the terminal and matter only for `freefall run` there. If a request does nothing, the answer card names the missing permission and where to turn it on.
-
-**Linux x86_64 preview.** The one-line installer puts the AppImage in `~/.local/bin/freefall`. Running it without arguments checks the connection and exits. For a downloaded AppImage, run `chmod +x Freefall-linux-x86_64.AppImage` and replace `freefall` below with `./Freefall-linux-x86_64.AppImage`.
-
-To try the offline demo with a simulated screen, use two terminals. Start with no other Freefall brain running.
-
-1. Run `freefall brain --provider fake:demo --decider local` in the first terminal. Wait for `brain listening` and check that it says `provider=fake:demo`.
-2. Run `freefall client --fake --mode dry-run --text hi` in the second. Look for `ok=true` and a dry-run message. The `--fake` flag simulates the desktop. The first command selects the offline model.
-3. Press Ctrl+C in the first terminal to stop the brain.
-
-**Python CLI.** With the Python CLI installed, run `freefall run --provider fake:demo --decider local --text hi`. If the demo's usual click falls outside the screenshot, it uses the center instead.
-
-Terminal only, no app:
-
-```bash
-make demo                     # scripted dry run, no key needed
-make doctor                   # what is missing, and how to fix it, in plain words
-```
-
-To test provider access, run `freefall doctor --ping`. This sends a short text request to each
-supported provider with a key and may incur charges. It uses your configured model for a matching
-text provider and defaults for the others. To test just one model, use
-`freefall doctor --ping --ping-spec gemini:YOUR_MODEL_ID`. A ping that returns no text within
-20 tokens is inconclusive about model access and appears as a failed check.
 
 ## How it works
 
@@ -458,21 +382,6 @@ The model adds its time to first token: 1.2 s median for Gemini 3.1 Flash Lite t
 
 Measured from the end of speech to feedback, the first action and the first answer: [BENCHMARKS.md](BENCHMARKS.md). The benchmark runs offline with no model or network (`make bench-speed`), and the page is rendered from the committed raw runs.
 
-## Freefall compared
-
-<p align="center">
-  <img src="assets/freefall-feature-compare.png" alt="Freefall compared with the two products in the table below on open source, models, platforms and price. Freefall: MIT, any model, macOS, free apart from your model usage.">
-</p>
-
-| | Freefall | OpenAI Skydive | HeyClicky |
-|---|---|---|---|
-| Open source | Yes, MIT | No | No (an old MIT snapshot exists) |
-| Models | Any: OpenAI, Anthropic, Gemini, OpenRouter, local | OpenAI only | Chosen by the vendor |
-| Platforms | macOS, Windows and Linux (Windows and Linux in preview) | macOS | macOS and Windows |
-| Price | Free, you pay your model usage | ChatGPT Pro, from $100 a month | Free tier, $20 and $100 plans |
-
-Details for other products as of December 2026.
-
 ## Command grammar
 
 ```
@@ -501,7 +410,7 @@ circle X Y R        arrow X1 Y1 X2 Y2   highlight X Y W H    clear   (ink on the
 | click, double click, right click | at the pointer when you release the talk shortcut (⌃Space by default) |
 | type hello, type "see you at 5, ok" | `type "..."` (quote text that reads like a task) |
 | open Safari, open the Downloads folder | `open "..."`: Background opens without taking focus, Drive brings it forward, Dry-run only checks the name |
-| open example.com, open github.com/trending | The Mac app adds `https://` to a bare domain with a real top-level domain and opens it in the default browser. One spoken full stop is dropped ("Open Amazon.com."); an app name such as "Open Notes." still opens the app. Private mode requires the shared browser. |
+| open example.com, open github.com/Chayansehgalll/SkydiveAndFreefall-locally | The Mac app adds `https://` to a bare domain with a real top-level domain and opens it in the default browser. One spoken full stop is dropped ("Open Amazon.com."); an app name such as "Open Notes." still opens the app. Private mode requires the shared browser. |
 | open mailto:hello@example.com?subject=Hello%20there | Start a draft in the default mail app. Only `subject` and `body` are supported. Private mode refuses mail drafts. |
 | again, a little more | repeats the last scroll (or half of it) within 15 seconds |
 
@@ -571,16 +480,9 @@ Replace the example URL with your gateway URL; for a gateway on another host, us
 
 **The app says it cannot find its brain.** Run `make app` in the Freefall folder (it records where the brain lives), then click Retry. `make doctor` explains anything else that is missing.
 
-**Windows or Linux?** Yes, in preview. Next to the Mac app, v0.3.0 ships a Windows installer (an MSI, not signed yet) and a Linux AppImage (X11 and Wayland), on the [releases page](https://github.com/walidboulanouar/freefall/releases/latest). On both, nothing is captured or sent before you agree to the services named. Both still need more testing on real machines, so expect rough edges and please report what you find.
+**Windows or Linux?** Both native clients are available as source previews. See the [Windows client guide](clients/windows/README.md) and [Linux client guide](clients/README.md). Each asks for consent before sending a real screen frame.
 
-<a id="intel-mac"></a>**Intel Mac?** Not supported, and not tested; Freefall says so plainly instead of failing. `Freefall-macOS.dmg` is built for Apple silicon only. A source install (`make app`) stops at the `cryptography` package: since version 49 it ships no ready-made wheel for Intel Macs, so pip builds it, which needs a Rust toolchain and OpenSSL 3 (macOS only has LibreSSL). Freefall does not pin an older `cryptography` because those versions have known security advisories. To try anyway, at your own risk: install Rust with [rustup](https://rustup.rs) and OpenSSL 3 (for example Homebrew's `openssl@3` formula), then run `export OPENSSL_DIR="$(brew --prefix openssl@3)"` and `make app` (the [cryptography install docs](https://cryptography.io/en/latest/installation/#building-cryptography-on-macos) have the details). Other parts may still not work on an Intel Mac.
-
-## Roadmap
-
-- Signed and notarized app downloads, so you do not need to build the app yourself.
-- MCP server: more tools and remote brains.
-- More providers and decision backends.
-- Published latency benchmarks across models.
+<a id="intel-mac"></a>**Intel Mac?** Not supported. The macOS app targets Apple silicon.
 
 ## Contributing
 
