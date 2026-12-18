@@ -18,7 +18,7 @@
 
 <p align="center"><b>Freefall is an open-source voice-and-screen computer-use agent.</b></p>
 
-Freefall lets you ask for a task by voice or text, uses the current screen to plan actions, and reports what it does. The Python brain handles planning, speech and model providers. A native Swift client captures and acts on macOS; Rust clients do the same on Windows and Linux, which are in preview. The brain and clients communicate over a versioned WebSocket protocol, bound to loopback by default. You can choose hosted or local models; screen, audio and text are sent only to the services selected for that run.
+Freefall lets you ask for a task by voice or text, uses the current screen to plan actions, and reports what it does. The Python CLI runs on macOS and experimentally on Windows. A native Swift client provides the macOS app; Rust clients for Windows and Linux are previews. The Python brain handles planning, speech and model providers, and native clients communicate with it over a versioned WebSocket protocol, bound to loopback by default. You can choose hosted or local models; screen, audio and text are sent only to the services selected for that run.
 
 ## Install
 
@@ -37,12 +37,36 @@ On first launch, choose **Demo** to try a dry run without an API key. The app
 explains its data sharing before capture and guides you through the required
 macOS permissions. The macOS app starts its own brain automatically.
 
-Windows and Linux clients are previews; build and run them using the
-[client instructions](clients/MONOREPO.md). For an offline Python CLI demo:
+The Rust clients for Windows and Linux are previews; build and run them using
+the [client instructions](clients/MONOREPO.md). For an offline Python CLI demo:
 
 ```bash
 make demo
 ```
+
+### Windows voice loop with local models
+
+The Windows Python CLI can capture the display and send keyboard and mouse
+input. This setup uses local Whisper Turbo for speech recognition and a local
+Ollama vision model for planning. Use Python 3.12 or 3.13 for the on-device
+speech extra, and make sure Ollama is running with `qwen3-vl-4b-8k` available.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e ".[voice,local-stt]"
+freefall speech-model install whisper:turbo
+freefall doctor
+freefall run --live --voice --voice-loop --stt whisper:turbo `
+  --provider ollama:qwen3-vl-4b-8k --decider local
+```
+
+`--live` controls the real mouse and keyboard and asks you to confirm before
+starting. Leave out `--no-confirm` to keep action confirmations enabled. The
+voice loop runs one task per recognized request, then listens again; say
+**“Freefall, you can rest now”** or press Esc twice to stop it. With Whisper
+and Ollama running locally, transcription and model requests stay on this
+computer.
 
 ## How it works
 
@@ -64,10 +88,11 @@ flowchart LR
 ```
 
 The macOS app captures the screen and optional microphone audio; the Python CLI
-also accepts text, microphone or WAV input. The preview Rust clients currently
-take task text. The brain uses the selected planner and decision backend to
-turn the request into commands; it streams complete command lines to the client
-as they are generated.
+also accepts text, microphone or WAV input. With `--voice-loop`, it transcribes
+each request, runs it, and returns to listening until you say the stop phrase.
+The preview Rust clients currently take task text. The brain uses the selected
+planner and decision backend to turn the request into commands; it streams
+complete command lines to the client as they are generated.
 The brain's safety gate evaluates commands before dispatch, and the client
 applies its own mode and platform restrictions before using native input APIs.
 The result and a fresh frame feed the next planning turn. Dry-run is the
@@ -90,7 +115,7 @@ mode. Esc twice stops a run.
 - **The best model by default.** On first launch Freefall picks the best working model from the public benchmark ([BENCHMARKS.md](BENCHMARKS.md)), one that passed every safety check, and keeps that pick. A model you choose always wins.
 - **Sign in with ChatGPT (Mac).** One click runs the Codex sign-in and switches to your ChatGPT plan, with the usual disclosure first.
 - **Full-duplex Live voice (opt-in).** Google's gemini-live-duplex-1 listens while it talks: talk over it and its voice and running actions stop; say "stop" and the work stops. See [Live mode](#live-mode-preview).
-- **Windows and Linux clients (preview).** Rust clients speak the same protocol as the macOS app. They support dry-run, guide and background mode (background requires a private target); their headless interfaces refuse Drive mode because they have no consent UI. Before sending a real frame, the client discloses hosted services and waits for consent.
+- **Windows and Linux.** The Python CLI runs experimentally on Windows. Rust clients for Windows and Linux are previews; they support dry-run, guide and background mode (background requires a private target), and their headless interfaces refuse Drive mode because they have no consent UI. Before sending a real frame, a Rust client discloses hosted services and waits for consent.
 - **Continuous screen.** The macOS client uses ScreenCaptureKit and sends changed, downscaled, timestamped frames. Windows and Linux use their native capture backends. Hide an app from macOS CLI capture with `--exclude-app <bundle id>`.
 - **Voice in.** Live microphone or a WAV file. Partial transcripts are checked while you speak, and the agent starts as soon as the request is complete.
 - **Voice that stays on your Mac.** `--stt whisper-local` (Settings > Voice > "Voice stays on this Mac") turns speech into text on a local Whisper server on 127.0.0.1; other hosts, redirects and proxies are refused. See [Voice that stays on your Mac](#voice-that-stays-on-your-mac).
@@ -115,7 +140,7 @@ source .venv/bin/activate
 pip install -e ".[dev]"            # add ,voice for the microphone: ".[dev,voice]"
 ```
 
-For the command line only, grant Screen Recording, Accessibility and Input Monitoring to the terminal you run it from (the Mac app needs them on Freefall itself), then check your setup. `doctor` shows the terminal's permissions and Freefall.app's own, which API keys it can see (names only, never values), the selected model and whether its key is available (here, and in the app), and which models answer, then lists what to fix in plain words, with the exact System Settings page to open:
+On macOS, for the command line only, grant Screen Recording, Accessibility and Input Monitoring to the terminal you run it from (the Mac app needs them on Freefall itself), then check your setup. `doctor` shows the terminal's permissions and Freefall.app's own, which API keys it can see (names only, never values), the selected model and whether its key is available (here, and in the app), and which models answer, then lists what to fix in plain words, with the exact System Settings page to open:
 
 ```bash
 freefall doctor
