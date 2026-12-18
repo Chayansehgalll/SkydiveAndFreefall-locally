@@ -1,10 +1,12 @@
-<h1 align="center">
+# SkydiveAndFreefall-locally
+
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/freefall-logo-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="assets/freefall-logo-light.png">
     <img src="assets/freefall-logo-light.png" alt="Freefall" width="320">
   </picture>
-</h1>
+</p>
 
 <p align="center">
   <a href="https://github.com/walidboulanouar/freefall/actions/workflows/ci.yml"><img src="https://github.com/walidboulanouar/freefall/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -14,13 +16,13 @@
   <img src="https://img.shields.io/badge/Linux-preview-555555" alt="Linux preview">
 </p>
 
-<p align="center"><b>The #1 open-source alternative to OpenAI Skydive. Talk, it clicks.</b></p>
+<p align="center"><b>Freefall is an open-source voice-and-screen computer-use agent.</b></p>
 
 <p align="center">
   <img src="assets/freefall-hook-talk-small.gif" alt="Freefall in motion: you say what you want, and the Freefall companion flies to the right spot on screen and does it." width="420">
 </p>
 
-Freefall is a voice and screen agent for Mac, Windows and Linux (Windows and Linux in preview) that works with any model: OpenAI, Anthropic, Google Gemini, OpenRouter or a model running on your own machine. It streams your screen and your voice, starts acting while you are still talking, and hands quick judgments to a fast decision model so the big model only plans.
+Freefall lets you ask for a task by voice or text, uses the current screen to plan actions, and reports what it does. The Python brain handles planning, speech and model providers. A native Swift client captures and acts on macOS; Rust clients do the same on Windows and Linux, which are in preview. The brain and clients communicate over a versioned WebSocket protocol, bound to loopback by default. You can choose hosted or local models; screen, audio and text are sent only to the services selected for that run.
 
 ## Install
 
@@ -121,7 +123,7 @@ text provider and defaults for the others. To test just one model, use
 ## How it works
 
 <p align="center">
-  <img src="assets/freefall-feature-how-it-works.png" alt="How Freefall works: the screen stream and voice feed a planner model that writes one command per line, a fast decision model answers quick questions, each line passes a safety gate and goes to the executor on your Mac, and fresh frames flow back. Esc twice stops everything; touching the mouse or keyboard pauses it.">
+  <img src="assets/freefall-feature-how-it-works.png" alt="How Freefall works: the screen stream and voice feed a planner model that writes one command per line, a fast decision model answers quick questions, each line passes a safety gate and goes to the executor on your device, and fresh frames flow back. Esc twice stops everything; touching the mouse or keyboard pauses it.">
 </p>
 
 ```mermaid
@@ -132,10 +134,21 @@ flowchart LR
     P[Planner model<br/>one command per line] -->|each line as it is written| G
     D --> G
     G[Safety gate<br/>rules, risk, confirmation] --> E[Executor<br/>mouse and keyboard]
-    E --> M[Your Mac]
+    E --> M[Your computer]
     M -->|fresh frames| S
     U[You: Esc twice,<br/>mouse or keyboard] -.->|stop or pause| E
 ```
+
+The macOS app captures the screen and optional microphone audio; the Python CLI
+also accepts text, microphone or WAV input. The preview Rust clients currently
+take task text. The brain uses the selected planner and decision backend to
+turn the request into commands; it streams complete command lines to the client
+as they are generated.
+The brain's safety gate evaluates commands before dispatch, and the client
+applies its own mode and platform restrictions before using native input APIs.
+The result and a fresh frame feed the next planning turn. Dry-run is the
+command-line and headless-client default; the macOS app defaults to Background
+mode. Esc twice stops a run.
 
 ## Features
 
@@ -153,8 +166,8 @@ flowchart LR
 - **The best model by default.** On first launch Freefall picks the best working model from the public benchmark ([BENCHMARKS.md](BENCHMARKS.md)), one that passed every safety check, and keeps that pick. A model you choose always wins.
 - **Sign in with ChatGPT (Mac).** One click runs the Codex sign-in and switches to your ChatGPT plan, with the usual disclosure first.
 - **Full-duplex Live voice (opt-in).** Google's gemini-live-duplex-1 listens while it talks: talk over it and its voice and running actions stop; say "stop" and the work stops. See [Live mode](#live-mode-preview).
-- **Consent before the first frame on Windows and Linux.** The client names every hosted service that gets your screen and sends nothing until you agree.
-- **Continuous screen.** ScreenCaptureKit capture that only sends changed frames, downscaled and timestamped. Retina and multi-display aware. Hide any app from capture with `--exclude-app <bundle id>`.
+- **Windows and Linux clients (preview).** Rust clients speak the same protocol as the macOS app. They support dry-run, guide and background mode (background requires a private target); their headless interfaces refuse Drive mode because they have no consent UI. Before sending a real frame, the client discloses hosted services and waits for consent.
+- **Continuous screen.** The macOS client uses ScreenCaptureKit and sends changed, downscaled, timestamped frames. Windows and Linux use their native capture backends. Hide an app from macOS CLI capture with `--exclude-app <bundle id>`.
 - **Voice in.** Live microphone or a WAV file. Partial transcripts are checked while you speak, and the agent starts as soon as the request is complete.
 - **Voice that stays on your Mac.** `--stt whisper-local` (Settings > Voice > "Voice stays on this Mac") turns speech into text on a local Whisper server on 127.0.0.1; other hosts, redirects and proxies are refused. See [Voice that stays on your Mac](#voice-that-stays-on-your-mac).
 - **Speak your language.** `--stt-language es` (or fr, de, pt-BR, ar, hi, zh, ja, ko, ru ...) goes to speech-to-text and tells the planner how to read you; commands stay English.
@@ -261,11 +274,16 @@ Live mode is a preview. Results with real models are still being measured, and t
 Freefall for Mac is a menu-bar app in `app/` (Swift, macOS 14 or later). It captures the screen, streams it with your voice to the Freefall brain, and runs the brain's commands. Build it with the Command Line Tools; Xcode is not needed.
 
 ```bash
-make app                             # .venv brain + app/build/Freefall.app, ad-hoc signed
+make app                             # .venv brain + app/build/Freefall.app, stable local signature
 make app-debug                       # same with a faster debug build
+make app-adhoc                       # ad-hoc signature; permissions reset on rebuild
 ```
 
-Every ad-hoc build has a new signature, and macOS ties Screen Recording, Accessibility, Input Monitoring and Microphone to it, so after a rebuild those permissions quietly stop working (System Settings still shows them on, for the old build). If you rebuild often, use `make app-stable`: it creates a self-signed signing identity in its own keychain on the first run (`app/scripts/local-identity.sh`) and signs every later build with it, so the permissions you grant once are kept. The identity stays on your Mac and is not a Developer ID. Switching an existing install from ad-hoc to `make app-stable` needs one last round of granting.
+`make app` creates a self-signed code-signing identity in its own keychain on
+the first run and reuses it, so macOS permissions remain attached across
+rebuilds. This local identity is not an Apple Developer ID. `make app-stable`
+is retained as an alias for `make app`. Use `make app-adhoc` for an ad-hoc
+signature; macOS permissions must be granted again after each rebuild.
 
 When nothing answers at the brain URL (`ws://127.0.0.1:8765/v1/session` by default), the app starts the brain from this folder's `.venv` (or with `uv run`) using the model you picked, and stops it when you quit. The key you paste in onboarding or Settings is stored in your login Keychain and handed only to that brain process, as its environment: never over the network, never to files or logs. Saving a key or picking another model restarts that brain, so a pasted key works right away. If something is missing, the popover says what to run. The brain's log is `~/Library/Logs/Freefall/brain.log`.
 
@@ -579,5 +597,3 @@ make test                     # Python tests, then Swift tests (CI runs the same
 MIT. See [LICENSE](LICENSE).
 
 The optional pointer lane talks to [Dexter-1 0.8B](https://huggingface.co/SteelmanLabs/Dexter-1-0.8B) by Steelman Labs, whose model and [server code](https://github.com/Steelman-Labs/dexter) are licensed under Apache 2.0. Neither is bundled; you run the server yourself.
-
-# SkydiveAndFreefall-locally
